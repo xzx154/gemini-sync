@@ -1,5 +1,9 @@
 # Gemini-Sync：GitHub 仓库自动打包同步 Google Drive 工具（方式 A）
 
+> **快速导航**：
+> - 日常使用与 Gem 搭建：[个人操作说明书](docs/USER_MANUAL.md)
+> - 一键接入任意新项目（直接复制发给本地 Agent）：[Agent 执行提示词手册](docs/AGENT_PROMPT.md)
+
 本仓库为「方式 A（一项目一文件，跨仓库可复用）」的同步模板工程：
 - **本地 Agent** 专注写代码并 `git push`；
 - **GitHub Actions** 自动通过 `Repomix` 打包完整代码树 + 提取最近 Git 变更与最新 diff；
@@ -10,6 +14,8 @@
 
 ## 目录结构
 
+- `docs/USER_MANUAL.md`：面向日常使用的个人操作说明书。
+- `docs/AGENT_PROMPT.md`：给任意项目本地 Agent 一键接入本同步流程的提示词模板。
 - `action.yml`：供其他所有业务仓库直接 `uses:` 调用的 Composite Action 入口。
 - `scripts/generate_changes.py`：提取最近 N 次提交记录与最新一次提交 diff（纯 Python 3 标准库）。
 - `scripts/sync_to_drive.py`：使用 OAuth2 Refresh Token 调用 Google Drive REST API v3 Resumable Upload，原地覆盖更新同名文件。

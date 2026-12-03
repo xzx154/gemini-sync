@@ -1,0 +1,25 @@
+name: Sync Codebase to Google Drive for Gemini
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  sync-to-drive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # 拉取最近 20 条提交历史以便生成最近变更摘要
+          fetch-depth: 20
+
+      - name: Pack codebase & sync to Google Drive
+        uses: xzx154/gemini-sync@main
+        with:
+          google-client-id: ${{ secrets.GOOGLE_CLIENT_ID }}
+          google-client-secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          google-refresh-token: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          drive-folder-id: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
