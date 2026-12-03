@@ -1,0 +1,33 @@
+{
+  "output": {
+    "style": "markdown",
+    "fileSummary": true,
+    "directoryStructure": true,
+    "removeComments": false,
+    "showLineNumbers": true
+  },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": [
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      "uv.lock",
+      "*.min.js",
+      "*.min.css",
+      "dist/**",
+      "build/**",
+      "data/**",
+      "datasets/**",
+      "checkpoints/**",
+      "*.onnx",
+      "*.pt",
+      "*.pth",
+      "*.safetensors"
+    ]
+  },
+  "security": {
+    "enableSecurityCheck": true
+  }
+}

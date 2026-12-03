@@ -1,0 +1,107 @@
+name: "Sync Codebase to Google Drive for Gemini"
+description: "使用 Repomix 打包当前仓库并提取最近 Git 变更，按仓库名原地覆盖同步至 Google Drive，供网页版 Gemini Gem 动态读取。"
+
+inputs:
+  google-client-id:
+    description: "Google OAuth2 Client ID"
+    required: true
+  google-client-secret:
+    description: "Google OAuth2 Client Secret"
+    required: true
+  google-refresh-token:
+    description: "Google OAuth2 Refresh Token"
+    required: true
+  drive-folder-id:
+    description: "Google Drive 目标同步文件夹 ID（例如 Gemini-Codebases）"
+    required: true
+  file-prefix:
+    description: "生成文件名前缀；留空则默认使用当前仓库名"
+    required: false
+    default: ""
+  repomix-style:
+    description: "Repomix 输出格式（markdown / xml / plain）"
+    required: false
+    default: "markdown"
+  repomix-ignore:
+    description: "额外排除的 glob 模式，逗号分隔"
+    required: false
+    default: ""
+  repomix-version:
+    description: "Repomix npm 主版本号"
+    required: false
+    default: "1"
+  max-commits:
+    description: "recent changes 摘要中保留的最近提交条数"
+    required: false
+    default: "10"
+  max-diff-kb:
+    description: "最新一次提交 diff 的最大体积（KB）"
+    required: false
+    default: "80"
+
+runs:
+  using: "composite"
+  steps:
+    - name: 确定目标文件名前缀
+      id: meta
+      shell: bash
+      env:
+        INPUT_PREFIX: ${{ inputs.file-prefix }}
+      run: |
+        set -euo pipefail
+        RAW_PREFIX="${INPUT_PREFIX}"
+        if [ -z "${RAW_PREFIX}" ]; then
+          RAW_PREFIX="${GITHUB_REPOSITORY##*/}"
+        fi
+        SAFE_PREFIX="$(printf '%s' "${RAW_PREFIX}" | tr -c 'A-Za-z0-9._-' '_')"
+        echo "prefix=${SAFE_PREFIX}" >> "${GITHUB_OUTPUT}"
+        echo "使用文件名前缀: ${SAFE_PREFIX}"
+
+    - name: 使用 Repomix 打包仓库代码
+      shell: bash
+      env:
+        PREFIX: ${{ steps.meta.outputs.prefix }}
+        REPOMIX_STYLE: ${{ inputs.repomix-style }}
+        REPOMIX_IGNORE: ${{ inputs.repomix-ignore }}
+        REPOMIX_VERSION: ${{ inputs.repomix-version }}
+      run: |
+        set -euo pipefail
+        OUT_FILE="${RUNNER_TEMP}/${PREFIX}_codebase.txt"
+        ARGS=(
+          --output "${OUT_FILE}"
+          --style "${REPOMIX_STYLE}"
+        )
+        if [ -n "${REPOMIX_IGNORE}" ]; then
+          ARGS+=(--ignore "${REPOMIX_IGNORE}")
+        fi
+        npx --yes "repomix@${REPOMIX_VERSION}" "${ARGS[@]}"
+
+    - name: 提取最近提交记录与最新 Diff
+      shell: bash
+      env:
+        PREFIX: ${{ steps.meta.outputs.prefix }}
+        MAX_COMMITS: ${{ inputs.max-commits }}
+        MAX_DIFF_KB: ${{ inputs.max-diff-kb }}
+      run: |
+        set -euo pipefail
+        python3 "${{ github.action_path }}/scripts/generate_changes.py" \
+          --repo-dir "${GITHUB_WORKSPACE}" \
+          --repo-name "${GITHUB_REPOSITORY}" \
+          --branch "${GITHUB_REF_NAME}" \
+          --max-commits "${MAX_COMMITS}" \
+          --max-diff-kb "${MAX_DIFF_KB}" \
+          --output "${RUNNER_TEMP}/${PREFIX}_changes.txt"
+
+    - name: 覆盖上传至 Google Drive
+      shell: bash
+      env:
+        PREFIX: ${{ steps.meta.outputs.prefix }}
+        GOOGLE_CLIENT_ID: ${{ inputs.google-client-id }}
+        GOOGLE_CLIENT_SECRET: ${{ inputs.google-client-secret }}
+        GOOGLE_REFRESH_TOKEN: ${{ inputs.google-refresh-token }}
+        GOOGLE_DRIVE_FOLDER_ID: ${{ inputs.drive-folder-id }}
+      run: |
+        set -euo pipefail
+        python3 "${{ github.action_path }}/scripts/sync_to_drive.py" \
+          --file "${RUNNER_TEMP}/${PREFIX}_codebase.txt" \
+          --file "${RUNNER_TEMP}/${PREFIX}_changes.txt"

@@ -1,0 +1,15 @@
+# 本地敏感凭证与 OAuth 密钥文件（严禁提交到 Git）
+.env
+.env.secrets
+client_secret*.json
+*.secret
+
+# Python 缓存与测试残留
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# 临时打包输出目录
+.gemini-sync-out/
+repomix-output.*

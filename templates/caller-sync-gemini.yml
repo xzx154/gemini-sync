@@ -1,0 +1,31 @@
+name: Sync Codebase to Google Drive for Gemini
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  sync-to-drive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # 拉取最近 20 条提交历史以便生成最近变更摘要
+          fetch-depth: 20
+
+      - name: Pack codebase & sync to Google Drive
+        # 将 <你的GitHub用户名>/<同步仓库名> 替换为你的实际仓库（例如 xzx154/gemini-sync@main）
+        uses: <你的GitHub用户名>/gemini-sync@main
+        with:
+          google-client-id: ${{ secrets.GOOGLE_CLIENT_ID }}
+          google-client-secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          google-refresh-token: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          drive-folder-id: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          # 可选：自定义文件名前缀（默认使用当前仓库名）
+          # file-prefix: my-project
+          # 可选：额外排除的大文件或目录
+          # repomix-ignore: "data/**,assets/**,*.lock"
